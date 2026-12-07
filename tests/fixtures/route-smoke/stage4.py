@@ -1,6 +1,5 @@
 """Stage 4 gate evidence: the real TUI, built as the launch builds it, driven
-headlessly against the check image (Python + Textual TUI §1 *Entry point*;
-implementation plan, *Stage 4*).
+headlessly against the check image (Python + Textual TUI §1 *Entry point*).
 
 Two sessions, each `build_app(CONFIG, overrides)` under Textual's `run_test`
 at 80×24: configure a location, start the container, register a cookie

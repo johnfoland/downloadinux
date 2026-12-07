@@ -9,8 +9,8 @@ download folder, driven from the host by `just` recipes. It is a personal tool,
 refactored into a portable application with a persistent worker and a
 Python + Textual TUI (Stages 1–4, all implemented). README.md is the short
 user guide (setup and the TUI) and `docs/reference.md` the full reference
-for current behavior (DEC-66); `docs/` also holds the planning documents for
-the refactor, and `docs/README.md` gives their reading order.
+for current behavior (DEC-66); `docs/target-design.md` holds the design, and
+`docs/README.md` gives the reading order.
 
 ## Before you start
 
@@ -56,9 +56,10 @@ the refactor, and `docs/README.md` gives their reading order.
 
 ## Workflow
 
-- Code changes arrive through relay chunks: one `chunk/<id>` branch and pull
-  request per chunk, plus `plan/<slug>` branches for planning changes (see
-  *Relay workflow*). Don't commit to `master` directly.
+- Code changes arrive through the relay: one `chunk/<id>` branch and pull
+  request per chunk, or a `quick/<slug>` one for a small change, plus
+  `plan/<slug>` branches for planning changes (see *Relay workflow*). Don't
+  commit to `master` directly.
 - Pull request titles are Conventional Commits (see *Releases*). Commits
   take short imperative subjects (a chunk's unit commits keep their relay
   titles) and a body that says why.
@@ -67,10 +68,8 @@ the refactor, and `docs/README.md` gives their reading order.
 - Keep README.md, `docs/reference.md`, and the `just` recipe comments (they
   are the menu text) in step with any behavior change, in the same pull
   request. README.md stays short: setup, the TUI, and the few tasks the TUI
-  can't do; details go in the reference. As refactor stages
-  land, update both to describe the implemented behavior and mark the
-  planning docs' proposals as done; keep proposals distinguishable from
-  completed work.
+  can't do; details go in the reference. `docs/target-design.md` changes only
+  with a contract.
 
 ## Roadmap: GitHub Issues
 
@@ -121,7 +120,7 @@ Releases are automated with release-please, from Conventional Commits.
   pull requests either.
 - Tests and checks must not depend on live sites, a VPN connection, or real
   credentials. Credentialed live-site checks stay separate and explicit
-  (implementation plan, *Validation throughout the stages*).
+  (target design, *Validation*).
 
 ## Relay workflow
 
@@ -134,18 +133,25 @@ plugin's skills (`/relay:<skill>` in Claude Code, `$relay:<skill>` in Codex):
 - `relay:project` shapes an idea into settled design and an ordered delivery
   plan, makes design changes, and closes the project when its work is
   accepted.
-- `relay:plan` cuts the next chunk brief from the active project, or from a
-  small, already-designed fix.
+- `relay:quick` makes a small change in one session: builds it, opens the pull
+  request, and merges it once CI is green, or hands it to `relay:review` when
+  it is risky (see *Risky changes*).
+- `relay:plan` cuts the next chunk brief from the active project, or from an
+  already-designed fix too big for one session.
 - `relay:execute` builds the chunk in flight unit by unit on its own branch
   and draft pull request, then hands it back for review.
 - `relay:review` reviews the chunk in flight, records the review, and either
   sends it back for rework or merges it.
 - `relay:release` cuts a version: by hand from the changelog, or by
-  reviewing and merging release-please's release pull request. It is only ever run on purpose, never by `relay:go`.
+  reviewing and merging release-please's release pull request. It is only
+  ever run on purpose, never by `relay:go`.
 
-Code reaches the integration branch only through a chunk pull request, so every
-change gets the executor's test discipline and a CI run. The status file is the
-handoff between sessions: run each step in a fresh session.
+Code reaches the integration branch only through a chunk or fix pull
+request, so every change gets tests and a CI run. The status file is the
+handoff between sessions: run each step in a fresh session. Every step ends
+with a few plain lines for the maintainer (what changed, what is worth
+trying, what is next), and questions to the maintainer are about outcomes,
+not internals.
 
 The process files (status, chunk briefs, projects, and the two checklists)
 live in `.relay/`, which git ignores: they are never committed, and there is
@@ -157,10 +163,17 @@ carry the review. Tracked files (code, docs, the decision log, the changelog,
 pull request titles) cite authority sections, decision IDs, issues, and pull
 requests, never a chunk ID, a review finding, or a checklist entry.
 
+Design docs hold contracts (what other code, stored data, and users rely on)
+and the choices that had real trade-offs, not specs: wording, layout, and
+internal structure are the executor's to decide and report in the pull
+request, and the code and its tests are their record. Tests sit at the
+boundaries (operations, output contracts, a few end-to-end flows), never
+sleep for a fixed time, and keep the gate within its budget.
+
 When code and an authority doc disagree, one of them is wrong: fix it and say
-which. A decided entry in the decision log is not re-litigated; where the docs
-genuinely do not cover something, add an entry, update the doc that should have
-said it, and cite the entry at the code site.
+which. A decided entry in the decision log is not re-litigated. An entry is
+only a choice with real alternatives that the maintainer ruled on; cite it at
+the code site and in the doc that carries the rule.
 
 ### Settings
 
@@ -178,6 +191,8 @@ said it, and cite the entry at the code site.
   job. Planning pull requests are usually docs-only, so they merge in about
   a minute. The `check` job stops after 25 minutes (#143); the gate normally
   takes about 8.
+- **Gate budget:** 10 minutes. A change that pushes the gate past it makes its
+  tests cheaper first.
 - **CI:** GitHub Actions, `.github/workflows/ci.yml` (workflow `CI`, jobs
   `changes` and `check`), on pull requests into `master` only. Every change
   reaches `master` through a squash-merged pull request that has already
@@ -191,10 +206,16 @@ said it, and cite the entry at the code site.
 - **Issues:** GitHub Issues, as *Roadmap* describes: review follow-ups and
   ideas are filed as issues, a project or maintenance chunk may start from
   one, and the pull request that finishes it closes it.
-- **Authority:** `docs/target-design.md`, then `docs/implementation-plan.md`,
-  then `docs/current-state.md`, then `README.md` and `docs/reference.md`
-  for current behavior;
-  `docs/README.md` gives the reading order.
+- **Risky changes:** stored data, job handling, anything that could interrupt
+  or lose work in progress, security, and release machinery, plus cookies and
+  the NordVPN token (anything that reads, writes, or copies them), the VPN
+  connection (anything that could let a download run outside it while it is
+  enabled), and the container and its mounts (the Dockerfile, the Compose
+  files, and which host folders the container can write to). A `relay:quick`
+  that touches one goes to `relay:review` instead of merging itself.
+- **Authority:** `docs/target-design.md`, then `README.md` and
+  `docs/reference.md` for current behavior; `docs/README.md` gives the reading
+  order.
 - **Status:** `.relay/status.md` (local)
 - **Chunks:** `.relay/chunks/<ID>.md` (local)
 - **Decision log:** `docs/decisions.md`, entries cited as `(DEC-n)`

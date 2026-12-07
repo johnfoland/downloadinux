@@ -716,9 +716,8 @@ if [[ $status -ne 1 || -s "$smoke_dir/cleanup.out" ]] || ! grep -Fqx \
 fi
 printf 'Cookie cleanup passed (removed 1, then 0, then refused when stopped).\n'
 
-# Python + Textual TUI §1 *Entry point*; implementation plan, *Stage 4*
-# acceptance: the real TUI, built as the launch builds it, drives the check
-# image headlessly in two sessions. It starts the container itself (the one
+# Python + Textual TUI §1 *Entry point*: the real TUI, built as the launch
+# builds it, drives the check image headlessly in two sessions. It starts the container itself (the one
 # above is down) with its own settings file, state, cookies, and downloads;
 # the trap owns them, the container, the held job, and its release file.
 tui="$smoke_dir/tui"
