@@ -1061,7 +1061,7 @@ just nuke            Delete volumes too — forces a fresh NordVPN login
 │   └── fixtures/runner-smoke/    # stub downloaders and the in-image runner check
 ├── tools/                        # review aids, outside the gate and image build
 │   └── front_output_evidence.py  # closed-pipe final exit checks for command reports
-├── docs/                         # this reference, and the planning docs (docs/README.md)
+├── docs/                         # this reference, and the design docs (docs/README.md)
 └── cookies/                      # old jar, retained only for migration
 ```
 

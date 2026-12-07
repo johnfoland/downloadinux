@@ -149,7 +149,7 @@ Check Status first. A failing check names its fix.
 
 [docs/reference.md](docs/reference.md) covers each setup step in detail, every
 setting, cookie sources, the `dlx` and `just` commands, batch queues, and how
-the container works. The planning documents behind the design start at
+the container works. The design documents start at
 [docs/README.md](docs/README.md).
 
 ## License
