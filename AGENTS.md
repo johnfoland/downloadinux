@@ -46,8 +46,9 @@ for current behavior (DEC-66); `docs/target-design.md` holds the design, and
   installs tools and runs `just check` and nothing else, so a new check goes
   into the recipe, never into the workflow alone. The one exception: a pull
   request that changes only Markdown files (`*.md`, anywhere), LICENSE,
-  `.agents/repokit.toml`, `.github/dependabot.yml`, or the `docs/logo-*.svg`
-  files skips the gate in CI, and the required `check` status still passes.
+  `.agents/repokit.toml`, `.agents/relay.toml`, `.github/dependabot.yml`, or
+  the `docs/logo-*.svg` files skips the gate in CI, and the required `check`
+  status still passes.
   Nothing in the gate reads those files; a gate step that starts reading one
   must narrow the `SKIP` pattern in the workflow's `changes` job. The `check`
   job stops after 25 minutes (#143); the gate normally takes about 8. There
