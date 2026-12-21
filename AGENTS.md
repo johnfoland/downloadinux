@@ -63,6 +63,9 @@ for current behavior (DEC-66); `docs/target-design.md` holds the design, and
 - Pull request titles are Conventional Commits (see *Releases*). Commits
   take short imperative subjects (a chunk's unit commits keep their relay
   titles) and a body that says why.
+- CI runs `just check` in one job, on Linux with Python 3.13; change the
+  matrix in `[repokit.ci]` in `.agents/repokit.toml`, and keep it small: a
+  job needs a reason there.
 - CI must pass before a merge; don't bypass a failing required
   check (no `gh pr merge --admin`).
 - Keep README.md, `docs/reference.md`, and the `just` recipe comments (they
@@ -93,7 +96,10 @@ The roadmap is the issue list on `johnfoland/downloadinux`. Keep it current:
 
 ## Releases
 
-Releases are automated with release-please, from Conventional Commits.
+Releases are automated with release-please, from Conventional Commits. To
+cut one, use repokit's release skill (`repokit:release`): it reviews the
+release pull request against its commits, merges it on the maintainer's
+go-ahead, and verifies what that publishes.
 
 - **Conventional Commits** for pull request titles (CI checks them):
   `feat:`, `fix:`, `perf:`, `docs:`, `refactor:`, `test:`, `ci:`, `build:`,
