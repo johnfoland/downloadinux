@@ -80,7 +80,8 @@ for current behavior (DEC-66); `docs/target-design.md` holds the design, and
   are the menu text) in step with any behavior change, in the same pull
   request. README.md stays short: setup, the TUI, and the few tasks the TUI
   can't do; details go in the reference. `docs/target-design.md` changes only
-  with a contract.
+  with a contract. To write, check or update README.md, use repokit's readme
+  skill (`repokit:readme`).
 
 ## Roadmap: GitHub Issues
 
