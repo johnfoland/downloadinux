@@ -46,7 +46,7 @@ elsewhere. Install assets (Dockerfile, Compose files, presets, container
 scripts) are read from the checkout that holds the package, and a missing one
 is an error naming it.
 
-*Package details.* Python 3.11 or later. Settings are read with `tomllib` and
+*Package details.* Python 3.13 or later. Settings are read with `tomllib` and
 written with `tomlkit`, so comments survive. Every string written is TOML 1.0,
 the version `tomllib` reads: `tomlkit` can emit TOML 1.1's `\e` and `\xHH`,
 which would leave a file the next command refuses (#53). `yt-dlp` is a pinned

@@ -27,11 +27,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           # Paths nothing in the gate reads, as an extended regex: Markdown
-          # files anywhere, LICENSE, the repokit stamp, the Dependabot config,
-          # and the logos. A pull request that touches only these skips
+          # files anywhere, LICENSE, the repokit and relay stamps, the Dependabot
+          # config, and the logos. A pull request that touches only these skips
           # `check`. A gate step that starts reading one must narrow this
           # pattern. Never list this workflow; a change to it must run.
-          SKIP: '(\.md$|^LICENSE$|^\.agents/repokit\.toml$|^\.github/dependabot\.yml$|^docs/logo-(light|dark)\.svg$)'
+          SKIP: '(\.md$|^LICENSE$|^\.agents/(repokit|relay)\.toml$|^\.github/dependabot\.yml$|^docs/logo-(light|dark)\.svg$)'
         run: |
           # Both sides of a rename count, so moving code to a skipped path
           # still runs the gate.

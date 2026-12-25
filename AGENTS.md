@@ -42,6 +42,18 @@ for current behavior (DEC-66); `docs/target-design.md` holds the design, and
   absent temporary settings file, and the Compose files interpolate only
   `DOWNLOADINUX_*` names. Never run `docker compose config` without `-q`: it
   prints the resolved file, NordVPN token included.
+  CI (`.github/workflows/ci.yml`, on pull requests into `master` only)
+  installs tools and runs `just check` and nothing else, so a new check goes
+  into the recipe, never into the workflow alone. The one exception: a pull
+  request that changes only Markdown files (`*.md`, anywhere), LICENSE,
+  `.agents/repokit.toml`, `.agents/relay.toml`, `.github/dependabot.yml`, or
+  the `docs/logo-*.svg` files skips the gate in CI, and the required `check`
+  status still passes.
+  Nothing in the gate reads those files; a gate step that starts reading one
+  must narrow the `SKIP` pattern in the workflow's `changes` job. The `check`
+  job stops after 25 minutes (#143); the gate normally takes about 8. There
+  is no second run on the push to `master`: every change arrives through a
+  squash-merged pull request that has already passed.
 - `uv run --locked python tools/snapshot_evidence.py`: credential-free
   Docker Linux evidence for cookie snapshot locking, allocation, and cleanup
   (needs the `downloadinux:check` image). Not in the gate: rerun it by hand
@@ -56,20 +68,20 @@ for current behavior (DEC-66); `docs/target-design.md` holds the design, and
 
 ## Workflow
 
-- Code changes arrive through the relay: one `chunk/<id>` branch and pull
-  request per chunk, or a `quick/<slug>` one for a small change, plus
-  `plan/<slug>` branches for planning changes (see *Relay workflow*). Don't
-  commit to `master` directly.
-- Pull request titles are Conventional Commits (see *Releases*). Commits
-  take short imperative subjects (a chunk's unit commits keep their relay
-  titles) and a body that says why.
+- One branch and pull request per change. Don't commit to `master` directly.
+- Commit messages and pull request titles are Conventional Commits (see
+  *Releases*), with short imperative subjects and a body that says why.
+- CI runs `just check` in one job, on Linux with Python 3.13; change the
+  matrix in `[repokit.ci]` in `.agents/repokit.toml`, and keep it small: a
+  job needs a reason there.
 - CI must pass before a merge; don't bypass a failing required
   check (no `gh pr merge --admin`).
 - Keep README.md, `docs/reference.md`, and the `just` recipe comments (they
   are the menu text) in step with any behavior change, in the same pull
   request. README.md stays short: setup, the TUI, and the few tasks the TUI
   can't do; details go in the reference. `docs/target-design.md` changes only
-  with a contract.
+  with a contract. To write, check or update README.md, use repokit's readme
+  skill (`repokit:readme`).
 
 ## Roadmap: GitHub Issues
 
@@ -81,11 +93,7 @@ The roadmap is the issue list on `johnfoland/downloadinux`. Keep it current:
   `idea` label; add an area label (`config`, `cookies`, `worker`, `tui`,
   `container`, `vpn`, `docs`) and a type label (`bug`, `enhancement`,
   `question`) where one fits.
-- Ideas, bugs, and follow-ups are issues. The design and delivery plan for
-  anything bigger than one chunk live in a local project file under
-  `.relay/projects/`, and each chunk in its local brief; both link the issues
-  they come from. Neither is in the repository, so issue comments summarize
-  the plan rather than linking it.
+- Ideas, bugs, and follow-ups are issues.
 - Before starting work, look for an existing issue and reference it. Close
   issues from the pull request that resolves them (`Fixes #12` in its body).
 - Comment on an issue when you learn something that matters to whoever picks
@@ -93,11 +101,14 @@ The roadmap is the issue list on `johnfoland/downloadinux`. Keep it current:
 
 ## Releases
 
-Releases are automated with release-please, from Conventional Commits.
+Releases are automated with release-please, from Conventional Commits. To
+cut one, use repokit's release skill (`repokit:release`): it reviews the
+release pull request against its commits, merges it on the maintainer's
+go-ahead, and verifies what that publishes.
 
-- **Conventional Commits** for pull request titles (CI checks them):
-  `feat:`, `fix:`, `perf:`, `docs:`, `refactor:`, `test:`, `ci:`, `build:`,
-  `chore:`, with a scope where useful (`fix(cli): …`). The
+- **Conventional Commits** for commit messages and pull request titles (CI
+  checks titles): `feat:`, `fix:`, `perf:`, `docs:`, `refactor:`, `test:`,
+  `ci:`, `build:`, `chore:`, with a scope where useful (`fix(cli): …`). The
   type decides the version bump and the changelog entry, so choose it for the
   user-visible effect: `feat` → minor, `fix` and `perf` → patch, `feat!` or a
   `BREAKING CHANGE:` footer → major (minor while below 1.0). The other types
@@ -142,11 +153,36 @@ plugin's skills (`/relay:<skill>` in Claude Code, `$relay:<skill>` in Codex):
   and draft pull request, then hands it back for review.
 - `relay:review` reviews the chunk in flight, records the review, and either
   sends it back for rework or merges it.
-- `relay:release` cuts a version: by hand from the changelog, or by
-  reviewing and merging release-please's release pull request. It is only
-  ever run on purpose, never by `relay:go`.
 
-Code reaches the integration branch only through a chunk or fix pull
+Releases are not cut by the relay: the tool the *Releases* section names
+cuts them. relay tells the release system from the repository: a
+`release-please-config.json` at the root means release-please; otherwise a
+*Releases* section means hand-cut releases from the changelog; otherwise
+none. When something is releasable and no chunk is in flight, `relay:go`
+offers a release and, on a yes, follows the *Releases* section.
+
+When AGENTS.md has a *Roadmap: GitHub Issues* section, relay follows it, and
+issues are on: ideas, bugs, and follow-ups are issues. Follow-ups are
+collected at each hand-off and filed once the maintainer picks which, related
+ones grouped into one. The design and delivery plan for anything bigger than
+one chunk live in a project file, and each chunk in its brief, both linking
+the issues they come from; a project, fix, or maintenance chunk may start from
+an issue, and the pull request that finishes it closes it. Without that
+section, follow-ups live in the status file.
+
+When AGENTS.md has a *Workflow* section, its branch and pull request rules
+apply to relay's work as written. Either way, a chunk, a `relay:quick` change,
+and a planning change (doc fixes, decision-log entries) are each one change,
+on its own branch (`chunk/<id>`, `quick/<slug>`, `plan/<slug>`) and pull
+request into the integration branch.
+Pull requests squash-merge, so the pull request title becomes the one commit
+that reaches the integration branch, and it follows the repository's
+commit-message rules (Conventional Commits, where the *Releases* section asks
+for them). Unit commits on a chunk branch are exempt from those rules: they
+keep relay titles (`P0002-C03-a: …`) and never reach the integration branch
+on their own.
+
+Code reaches the integration branch only through a chunk or quick pull
 request, so every change gets tests and a CI run. The status file is the
 handoff between sessions: run each step in a fresh session. Every step ends
 with a few plain lines for the maintainer (what changed, what is worth
@@ -180,32 +216,10 @@ the code site and in the doc that carries the rule.
 - **Integration branch:** `master`. Chunk and planning pull requests
   squash-merge here.
 - **Release branch:** same as the integration branch.
-- **Gate:** `just check` (steps under *Commands*). The gate matches CI: the
-  workflow installs tools and runs `just check` and nothing else, so a new
-  check goes into the recipe, never into the workflow alone. The one
-  exception: a pull request that changes only Markdown files (`*.md`,
-  anywhere), LICENSE, `.agents/repokit.toml`, `.github/dependabot.yml`, or
-  the `docs/logo-*.svg` files skips the gate in CI, and `check` still
-  passes. Nothing in the gate reads those files; a gate step that starts
-  reading one must narrow the `SKIP` pattern in the workflow's `changes`
-  job. Planning pull requests are usually docs-only, so they merge in about
-  a minute. The `check` job stops after 25 minutes (#143); the gate normally
-  takes about 8.
+- **Gate:** the command AGENTS.md's *Commands* section gives for running
+  every check. It passes before every unit commit and push.
 - **Gate budget:** 10 minutes. A change that pushes the gate past it makes its
   tests cheaper first.
-- **CI:** GitHub Actions, `.github/workflows/ci.yml` (workflow `CI`, jobs
-  `changes` and `check`), on pull requests into `master` only. Every change
-  reaches `master` through a squash-merged pull request that has already
-  passed, so there is no second run on the push. The `check` status is
-  required on `master`.
-- **Releases:** release-please, as *Releases* describes: a chunk pull
-  request's title is a Conventional Commit for the chunk's user-visible
-  effect, and nobody edits the changelog by hand. Unit commits on a chunk
-  branch keep their relay titles; only the squash commit reaches `master`,
-  titled without the chunk ID.
-- **Issues:** GitHub Issues, as *Roadmap* describes: review follow-ups and
-  ideas are filed as issues, a project or maintenance chunk may start from
-  one, and the pull request that finishes it closes it.
 - **Risky changes:** stored data, job handling, anything that could interrupt
   or lose work in progress, security, and release machinery, plus cookies and
   the NordVPN token (anything that reads, writes, or copies them), the VPN
@@ -226,3 +240,7 @@ the code site and in the doc that carries the rule.
 - **Tools:** `tools/`, review aids run by hand, outside the gate and the build
 - **Review extras:** none.
 - **Environment:** none.
+- **Repository settings:** relay needs squash merges and force-push blocked on
+  `chunk/**` (a ruleset enforces it). Keep them when changing the repository's
+  settings. Never force-push a chunk branch, whether or not GitHub enforces
+  it.
